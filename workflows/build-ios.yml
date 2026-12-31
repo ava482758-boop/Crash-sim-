@@ -1,1 +1,35 @@
+name: Build CrashSim iOS IPA
+on:
+  workflow_dispatch:
 
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate Xcode project with CMake
+        run: |
+          cmake -B build-ios -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
+
+      - name: Compile Unsigned App
+        run: |
+          cmake --build build-ios --config Release -- -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build-ios/Release-iphoneos/*.app Payload/
+          zip -qry CrashSim-unsigned.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CrashSim-unsigned-ipa
+          path: CrashSim-unsigned.ipa
